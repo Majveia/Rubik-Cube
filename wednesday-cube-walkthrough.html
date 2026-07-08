@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Wednesday Cube // Layer-by-Layer Walkthrough</title>
+<meta name="description" content="An animated beginner-method solve of the greyscale Rubik's Wednesday Cube, taught from the white side." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+  :root{
+    --void:#000000;
+    --ink:#ededeb;
+    --muted:#8f8f8a;
+    --faint:#5c5c58;
+    --hair:rgba(255,255,255,.12);
+    --hair-soft:rgba(255,255,255,.06);
+    --panel:rgba(255,255,255,.035);
+    --panel-2:rgba(255,255,255,.05);
+    --accent:#d97757;
+    --accent-dim:rgba(217,119,87,.16);
+    --stage-1:#0b0b0b;
+    --stage-0:#000000;
+    --ok:#c7c7c3;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --void:#f4f0e9;
+      --ink:#1b1a17;
+      --muted:#726e66;
+      --faint:#9a958b;
+      --hair:rgba(0,0,0,.14);
+      --hair-soft:rgba(0,0,0,.07);
+      --panel:rgba(0,0,0,.028);
+      --panel-2:rgba(0,0,0,.045);
+      --accent:#bf5b39;
+      --accent-dim:rgba(191,91,57,.14);
+      --stage-1:#fbf8f2;
+      --stage-0:#ece5da;
+      --ok:#3c3a35;
+    }
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--void);
+    color:var(--ink);
+    font-family:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:400;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:.01em}
+  .mono{font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  /* ---------- header ---------- */
+  header.top{
+    display:flex;align-items:center;gap:18px;
+    padding:14px 22px;
+    border-bottom:1px solid var(--hair);
+    flex:0 0 auto;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .mark{color:var(--accent);font-size:15px;line-height:1;transform:translateY(1px)}
+  .wordmark{font-size:23px;line-height:1}
+  .tophint{color:var(--faint);font-size:12.5px;letter-spacing:.04em;white-space:nowrap}
+  .top-spacer{flex:1 1 auto}
+  .toptools{display:flex;align-items:center;gap:8px}
+
+  button.tbtn{
+    font-family:inherit;font-size:12px;letter-spacing:.02em;
+    color:var(--muted);background:transparent;
+    border:1px solid var(--hair);border-radius:999px;
+    padding:7px 14px;cursor:pointer;white-space:nowrap;
+    transition:color .18s,border-color .18s,background .18s;
+  }
+  button.tbtn:hover{color:var(--ink);border-color:var(--muted)}
+  button.tbtn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+
+  /* ---------- main ---------- */
+  main{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+
+  .stage{
+    position:relative;flex:1 1 auto;min-height:0;
+    background:
+      radial-gradient(120% 120% at 50% 42%, var(--stage-1) 0%, var(--stage-0) 72%);
+  }
+  #scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #scene:active{cursor:grabbing}
+
+  .overlay{position:absolute;pointer-events:none;z-index:2}
+
+  /* phase tracker */
+  .phases{top:16px;left:50%;transform:translateX(-50%);
+    display:flex;gap:6px;padding:5px;
+    background:color-mix(in srgb,var(--void) 62%, transparent);
+    border:1px solid var(--hair-soft);border-radius:999px;
+    backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+    max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center;
+  }
+  .phase{
+    display:flex;align-items:center;gap:8px;
+    padding:6px 13px;border-radius:999px;white-space:nowrap;
+    color:var(--faint);transition:color .25s,background .25s;
+  }
+  .phase .idx{font-size:10.5px;letter-spacing:.08em;opacity:.85}
+  .phase .nm{font-size:12.5px;letter-spacing:.01em}
+  .phase.done{color:var(--muted)}
+  .phase.done .tick{color:var(--accent)}
+  .phase.active{color:var(--ink);background:var(--accent-dim)}
+  .phase.active .idx{color:var(--accent)}
+  .tick{font-size:11px;width:9px;display:inline-block}
+
+  /* move counter */
+  .counter{top:18px;right:20px;text-align:right;color:var(--muted)}
+  .counter .big{font-size:14px;color:var(--ink)}
+  .counter .sub{font-size:10.5px;letter-spacing:.06em;color:var(--faint);margin-top:2px}
+
+  /* legend */
+  .legend{left:20px;bottom:18px;
+    background:color-mix(in srgb,var(--void) 55%, transparent);
+    border:1px solid var(--hair-soft);border-radius:12px;
+    padding:11px 12px 9px;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  }
+  .legend .lt{font-size:10px;letter-spacing:.09em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+  .ramp{display:flex;gap:5px}
+  .swatch{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .chip{width:22px;height:22px;border-radius:6px;border:1px solid var(--hair)}
+  .swatch .fl{font-size:10px;color:var(--muted)}
+  .legend .foot{margin-top:8px;font-size:10.5px;color:var(--faint);letter-spacing:.01em}
+
+  /* solved badge */
+  .solved{top:50%;left:50%;transform:translate(-50%,-50%);
+    opacity:0;transition:opacity .4s;text-align:center}
+  .solved.show{opacity:1}
+  .solved .s1{font-size:40px;line-height:1;color:var(--accent)}
+  .solved .s2{margin-top:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+  /* ---------- readout ---------- */
+  .readout{
+    flex:0 0 auto;border-top:1px solid var(--hair);
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+    gap:0;align-items:stretch;
+  }
+  .narr{padding:16px 22px;border-right:1px solid var(--hair)}
+  .narr .pn{font-size:26px;line-height:1.05}
+  .narr .pc{margin-top:7px;font-size:13.5px;line-height:1.5;color:var(--muted);max-width:46ch}
+
+  .ticker-wrap{padding:14px 20px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .ticker-lab{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:9px}
+  .ticker{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+  .ticker::-webkit-scrollbar{height:5px}
+  .ticker::-webkit-scrollbar-thumb{background:var(--hair);border-radius:9px}
+  .mv{
+    flex:0 0 auto;font-family:"Geist Mono",ui-monospace,monospace;font-size:13px;
+    padding:6px 9px;border-radius:7px;color:var(--faint);
+    border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;
+  }
+  .mv.done{color:var(--muted)}
+  .mv.cur{color:var(--accent);background:var(--accent-dim);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+  .ticker-empty{color:var(--faint);font-size:12.5px;font-style:italic}
+
+  /* ---------- controls ---------- */
+  footer.ctl{
+    flex:0 0 auto;border-top:1px solid var(--hair);
+    display:flex;align-items:center;gap:14px;
+    padding:13px 22px;flex-wrap:wrap;
+  }
+  .transport{display:flex;align-items:center;gap:8px}
+  button.cbtn{
+    font-family:inherit;color:var(--ink);background:var(--panel);
+    border:1px solid var(--hair);border-radius:10px;
+    width:42px;height:42px;display:grid;place-items:center;cursor:pointer;
+    transition:background .16s,border-color .16s,transform .06s;
+  }
+  button.cbtn:hover{background:var(--panel-2);border-color:var(--muted)}
+  button.cbtn:active{transform:translateY(1px)}
+  button.cbtn:disabled{opacity:.32;cursor:default;transform:none}
+  button.cbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  button.play{width:52px;height:52px;background:var(--accent);border-color:var(--accent);color:#fff}
+  button.play:hover{background:var(--accent);filter:brightness(1.06)}
+  button.play svg{width:20px;height:20px;fill:#fff;stroke:none}
+
+  .grp{display:flex;align-items:center;gap:10px}
+  .divider{width:1px;height:30px;background:var(--hair)}
+  .ctl-spacer{flex:1 1 auto}
+
+  .speed{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11px;letter-spacing:.03em}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:120px;height:2px;background:var(--hair);border-radius:2px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--void)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--void)}
+
+  button.wbtn{
+    font-family:inherit;font-size:12.5px;color:var(--muted);
+    background:var(--panel);border:1px solid var(--hair);border-radius:10px;
+    padding:0 15px;height:42px;cursor:pointer;display:flex;align-items:center;gap:9px;white-space:nowrap;
+    transition:background .16s,border-color .16s,color .16s;
+  }
+  button.wbtn:hover{background:var(--panel-2);border-color:var(--muted);color:var(--ink)}
+  button.wbtn .tag{font-family:"Geist Mono",monospace;font-size:11px;color:var(--faint)}
+
+  /* loading / error */
+  .boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--void);z-index:50;transition:opacity .5s}
+  .boot .b1{font-size:30px;line-height:1;color:var(--accent);animation:spin 3.4s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .boot.hide{opacity:0;pointer-events:none}
+  .err{max-width:360px;text-align:center;color:var(--muted);font-size:13px;line-height:1.55;padding:0 24px}
+  .err a{color:var(--accent)}
+
+  @media (prefers-reduced-motion: reduce){
+    .boot .b1{animation:none}
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:820px){
+    .readout{grid-template-columns:1fr}
+    .narr{border-right:none;border-bottom:1px solid var(--hair);padding:13px 18px}
+    .narr .pn{font-size:22px}
+    .counter{display:none}
+    .tophint{display:none}
+  }
+  @media (max-width:560px){
+    header.top{padding:11px 15px}
+    .wordmark{font-size:20px}
+    footer.ctl{padding:11px 14px;gap:10px}
+    .ctl-spacer{display:none}
+    .speed input[type=range]{width:88px}
+    .legend{left:12px;bottom:12px;padding:9px 10px 7px}
+    .chip{width:18px;height:18px}
+    .wbtn .lbl{display:none}
+    button.wbtn{padding:0 12px}
+  }
+</style>
+</head>
+<body>
+
+<div class="boot" id="boot"><div class="b1">✻</div></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark">✻</span>
+    <span class="wordmark serif">Wednesday&nbsp;Cube</span>
+  </div>
+  <span class="tophint mono">// layer&#8209;by&#8209;layer solve</span>
+  <div class="top-spacer"></div>
+  <div class="toptools">
+    <button class="tbtn" id="contrastBtn" aria-pressed="false" title="Toggle sticker contrast">Enhanced contrast</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage" id="stage">
+    <canvas id="scene"></canvas>
+
+    <div class="overlay phases" id="phases"></div>
+
+    <div class="overlay counter">
+      <div class="big mono"><span id="hMove">0</span> / <span id="hTotal">0</span></div>
+      <div class="sub">moves · solve <span id="hSolve">1</span>/<span id="hSolveN">9</span></div>
+    </div>
+
+    <div class="overlay legend">
+      <div class="lt">Palette · light → dark</div>
+      <div class="ramp" id="ramp"></div>
+      <div class="foot">shade 1 = white (bottom) · shade 6 = dark (top)</div>
+    </div>
+
+    <div class="overlay solved" id="solvedBadge">
+      <div class="s1 serif">✻</div>
+      <div class="s2">solved</div>
+    </div>
+  </section>
+
+  <div class="readout">
+    <div class="narr">
+      <div class="pn serif" id="phaseName">The white face</div>
+      <div class="pc" id="phaseCopy">You can already unify the white face — here it is on the bottom. Build from there.</div>
+    </div>
+    <div class="ticker-wrap">
+      <div class="ticker-lab" id="tickerLab">Move sequence</div>
+      <div class="ticker mono" id="ticker"></div>
+    </div>
+  </div>
+</main>
+
+<footer class="ctl">
+  <div class="transport">
+    <button class="cbtn" id="resetBtn" title="Reset to scramble (R)">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v3.5H7.5"/></svg>
+    </button>
+    <button class="cbtn" id="backBtn" title="Step back (←)">
+      <svg viewBox="0 0 24 24"><path d="M16 6 8 12l8 6z" fill="currentColor" stroke="none"/><path d="M7 6v12"/></svg>
+    </button>
+    <button class="cbtn play" id="playBtn" title="Play / Pause (Space)">
+      <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button class="cbtn" id="fwdBtn" title="Step forward (→)">
+      <svg viewBox="0 0 24 24"><path d="M8 6l8 6-8 6z" fill="currentColor" stroke="none"/><path d="M17 6v12"/></svg>
+    </button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="speed">
+    <span>Slow</span>
+    <input type="range" id="speed" min="0" max="1" step="0.01" value="0.5" aria-label="Playback speed" />
+    <span>Fast</span>
+  </div>
+
+  <div class="ctl-spacer"></div>
+
+  <div class="grp">
+    <button class="wbtn" id="newBtn" title="Load the next baked solve">
+      <span class="lbl">New scramble</span>
+      <span class="tag" id="newTag">↻</span>
+    </button>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+(function () {
+  const boot = document.getElementById("boot");
+  if (typeof THREE === "undefined") {
+    boot.innerHTML =
+      '<div class="err">Could not load the 3D library (Three.js r128). ' +
+      "This page needs an internet connection the first time it opens. " +
+      "Check your connection and reload.</div>";
+    return;
+  }
+
+  /* ============================================================= *
+   *  DATA  —  solves.json, embedded inline (self-contained)
+   * ============================================================= */
+  const DATA = {
+    faceShades: { U: 6, D: 1, F: 2, B: 5, R: 3, L: 4 },
+    shadesEnhanced: ["#FCFCFA", "#C4C4C1", "#8C8C89", "#565654", "#333331", "#121211"],
+    shadesTrue: ["#F2F2F0", "#C9C9C7", "#9C9C9A", "#7A7A78", "#4E4E4C", "#262625"],
+    solves: [
+      {"scramble":["L'","U'","D2","L'","L2","R","R'","D'","L","D'","D2","F","D'","L'","L'"],"phases":[{"name":"cross","moves":["L","D","L'","D2","L"]},{"name":"corners","moves":["R","U","R'","U","L'","U2","L"]},{"name":"middle","moves":["U'","F2","U2","F'","U2","F2"]},{"name":"last","moves":["U","R","U2","R'","U'","R","U","R'","U'","R","U'","R","B2","R","F","R'","B2","R","F'","R","F","U","R","U'","R'","F'","U'"]}],"total":45},
+      {"scramble":["L'","B","F'","D'","B","D","L","F","L'","F2","F","B"],"phases":[{"name":"cross","moves":["B","L2","F"]},{"name":"corners","moves":["U'","L2","F'","L2","F","L","U2","L'","B","R","B2","R'","B'"]},{"name":"middle","moves":["B2","U2","B2","U2","B2"]},{"name":"last","moves":["U","R2","B2","R","F","R'","B2","R","F'","R'","B2","R","F","R'","B2","R","F'","R","F","U","R","U'","R'","U","R","U'","R'","F'","U"]}],"total":50},
+      {"scramble":["F","D","D'","D'","D","F","B","D","F","R","F'","B2","B","D'","U'","D2","D","U"],"phases":[{"name":"cross","moves":["D2","B","R'","D'","B'","F"]},{"name":"corners","moves":["L'","U","L"]},{"name":"middle","moves":["F2","U2","F","U2","F2","U2","F'","U'","F","U","R","U","R'","U'"]},{"name":"last","moves":["R2","B2","R","F","R'","B2","R","F'","R","F","R","U'","R'","U","R","U","R2","F'","R","U","R","U","R'","U'","R","U'","R'","U2","F","U","R","U'","R'","F'"]}],"total":57},
+      {"scramble":["R","F2","L'","U","R'","R2","U","D2","D'","D2","U2","R","R","B","L2"],"phases":[{"name":"cross","moves":["L'","F2","U'","B2","R'"]},{"name":"corners","moves":["B'","U","B","F'","U2","F","L'","U","L","B'","U2","B"]},{"name":"middle","moves":["F","U","F'","U'","L'","U'","L","U2","B2","U2","B","U2","B2","F2","U2","F'","U2","F2"]},{"name":"last","moves":["F","U","R","U'","R'","F'","R2","B2","R","F","R'","B2","R","F'","R2","U'","R","U","R","U","R","U'","R'","U'","R2","F","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'","F","U","R","U'","R'","F'","U2"]}],"total":81},
+      {"scramble":["F2","D","F2","R","L","R'","L2","F","L2","B","D","F'","L","B'","R","D2","L","U2"],"phases":[{"name":"cross","moves":["B2","U","L","D","F'"]},{"name":"corners","moves":["B'","U","B","U","R2","F","R2","F'","L'","U'","L","B'","U","B","U","B","R","B2","R'","B'"]},{"name":"middle","moves":["U","B2","U2","B","U2","B2","U'","F'","U'","F","U","R","U","R'","U'","B2","U2","B","U2","B2","F2","U2","F2","U2","F2"]},{"name":"last","moves":["F","U","R","U'","R'","F'","R","U2","R'","U'","R","U'","R","B2","R","F","R'","B2","R","F'","R","F","U","R","U'","R'","F'","U'","F","U","R","U'","R'","F'"]}],"total":84},
+      {"scramble":["L2","L2","L2","D","F'","F","U2","U2","U2","F","F2","R'"],"phases":[{"name":"cross","moves":["R","U","F2","D'"]},{"name":"corners","moves":["F","U'","F'"]},{"name":"middle","moves":["U","B2","U2","B","U2","B2","F2","U2","F","U2","F'","U","F'","U'","L'","U'","L","U","B2","U2","B","U2","B2","F'","U'","F","U","R","U","R'","U'","F2","U2","F'","U2","F2"]},{"name":"last","moves":["R","U2","R'","U'","R","U'","R'","F","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'","F","R'","F'","R","U","R","U'","R'","F","R","U'","R'","U","R","U","R'","U","R","U'","R'","U","R","U'","R'","F'","U2"]}],"total":90},
+      {"scramble":["F'","D","F","B2","B2","F","B","D","F","F2","B","B'","R","B","L"],"phases":[{"name":"cross","moves":["F","D'","R","B'","F'","L'","R'"]},{"name":"corners","moves":["R2","F","R2","U","F'","U","L'","U2","L","B","U","B'","L","U2","L'","R'","U","R"]},{"name":"middle","moves":["U","F'","U'","F","U","R","U","R'","U'","B2","U2","B","U2","B2","F2","U2","F'","U2","F","U'","F","U","R","U","R'","U2","B2","U2","B'","U2","B2","F2","U2","F'","U2","F2"]},{"name":"last","moves":["R2","B2","R","F","R'","B2","R","F'","R","F","R","U'","R'","U","R","U","R2","F'","R","U","R","U'","R'","U2","R","U2","R'","U'","R","U'","R'","U2"]}],"total":93},
+      {"scramble":["R2","L","L2","L2","B","U'","U2","F'","B","B'","D","F'","U2","R'","F'"],"phases":[{"name":"cross","moves":["U","R2","B'","L'","F'","L","D'"]},{"name":"corners","moves":["B","U","B'","R","U","R'","U","L'","U'","L","R'","U2","R"]},{"name":"middle","moves":["F2","U2","F'","U2","F'","U","F'","U'","L'","U'","L","U","B2","U2","B","U2","B2","U","F'","U'","F","U","R","U","R'","U'","B2","U2","B'","U2","B2"]},{"name":"last","moves":["R2","B2","R","F","R'","B2","R","F'","R'","B2","R","F","R'","B2","R","F'","R'","U","R","U","R'","U'","R'","U'","R'","U","R'","F","U","R","U'","R'","F'","U2","R","U'","R","U","R","U","R","U'","R'","U'","R2"]}],"total":96},
+      {"scramble":["R","R2","R2","R","L'","B2","U2","D'","F","D2","D2","F2","D2","U2","D","F2","R","L","F","F'"],"phases":[{"name":"cross","moves":["R","B'","U'","L2","F'"]},{"name":"corners","moves":["R","U2","R'","B","U","B'","L'","U","L","B","U","B'","U'","B2","L'","B2","L","R'","U","R"]},{"name":"middle","moves":["F'","U'","F","U","R","U","R'","U'","B2","U2","B'","U2","B2","F'","U'","F","U","R","U","R'","U'","F","U","F'","U'","L'","U'","L","U2","F2","U2","F'","U2","F2","B2","U2","B'","U2","B2"]},{"name":"last","moves":["R","U'","R","U","R","U","R","U'","R'","U'","R2","F","U","R","U2","R'","U","R","U","R2","F'","R","U","R","U'","R'","U2","R","U2","R'","U'","R","U'","R'","U2"]}],"total":99}
+    ]
+  };
+
+  const NARR = {
+    start:   { name: "The white face",
+               copy: "You can already unify the white face — here it is on the bottom. Build the rest from there." },
+    cross:   { name: "White cross",
+               copy: "Build a plus of white edges on the bottom, each lined up with its side center." },
+    corners: { name: "White corners",
+               copy: "Drop each white corner into the bottom layer so its two side colors match." },
+    middle:  { name: "Middle layer",
+               copy: "Slot the four middle-layer edges (no white, no dark) between matching centers." },
+    last:    { name: "Last layer",
+               copy: "Finish the dark top layer: make the dark cross, then position and twist the last pieces." },
+    done:    { name: "Solved",
+               copy: "Every face is one shade. That's the full beginner method, start to finish." }
+  };
+  const PHASE_TITLES = { cross:"White cross", corners:"White corners", middle:"Middle layer", last:"Last layer" };
+
+  /* ============================================================= *
+   *  MOVE GEOMETRY  —  identical derivation to cube_core.py
+   * ============================================================= */
+  const NORMALS = { U:[0,1,0], D:[0,-1,0], F:[0,0,1], B:[0,0,-1], R:[1,0,0], L:[-1,0,0] };
+  const FACE_LIST = ["U","D","F","B","R","L"];
+  const AXIS_KEY = ["x","y","z"];
+
+  function norm2face(n){
+    for (const f of FACE_LIST){
+      const v = NORMALS[f];
+      if (v[0]===n[0] && v[1]===n[1] && v[2]===n[2]) return f;
+    }
+    return null;
+  }
+  // integer rotation by k quarter-turns about +axis, right-hand rule (matches cube_core.rot)
+  function rotVec(v, ax, k){
+    let x=v[0], y=v[1], z=v[2];
+    k = ((k%4)+4)%4;
+    for (let i=0;i<k;i++){
+      if (ax===0){ const ny=-z, nz=y; y=ny; z=nz; }
+      else if (ax===1){ const nx=z, nz=-x; x=nx; z=nz; }
+      else { const nx=-y, ny=x; x=nx; y=ny; }
+    }
+    return [x,y,z];
+  }
+  // token -> {ax, sgn, k}  (k = quarter turns about +axis)
+  function moveGeom(tok){
+    const f = tok[0], suf = tok.slice(1);
+    const n = NORMALS[f];
+    const ax = n[0]!==0 ? 0 : (n[1]!==0 ? 1 : 2);
+    const sgn = n[ax];
+    const k0 = sgn > 0 ? 3 : 1;
+    const amount = suf==="" ? 1 : (suf==="'" ? 3 : 2);
+    return { ax, sgn, k:(k0*amount)%4 };
+  }
+  // signed-shortest angle producing the same final lattice position as k quarter-turns
+  function moveAngle(k){ return k===1 ? Math.PI/2 : (k===3 ? -Math.PI/2 : Math.PI); }
+  function invToken(tok){
+    const f = tok[0], s = tok.slice(1);
+    return s==="" ? f+"'" : (s==="'" ? f : f+"2");
+  }
+
+  /* ============================================================= *
+   *  THREE.JS SCENE
+   * ============================================================= */
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const canvas = document.getElementById("scene");
+  const stage = document.getElementById("stage");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+
+  // --- studio environment (PMREM from an equirect gradient) for clearcoat sheen ---
+  function makeEnvTexture(){
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0,0,0,256);
+    grad.addColorStop(0.00, "#3a3a3d");
+    grad.addColorStop(0.42, "#2a2a2c");
+    grad.addColorStop(0.50, "#5b5b60");   // soft horizon "window" band
+    grad.addColorStop(0.58, "#1d1d1f");
+    grad.addColorStop(1.00, "#101012");
+    g.fillStyle = grad; g.fillRect(0,0,512,256);
+    // a couple of soft bright cards for highlights
+    g.globalAlpha = 0.5;
+    g.fillStyle = "#8f8f95";
+    g.fillRect(70,60,120,40);
+    g.fillRect(320,70,110,34);
+    g.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    return tex;
+  }
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envMap = pmrem.fromEquirectangular(makeEnvTexture()).texture;
+  scene.environment = envMap;
+
+  // --- lights ---
+  scene.add(new THREE.AmbientLight(0xffffff, 0.34));
+  const key = new THREE.DirectionalLight(0xffffff, 0.85); key.position.set(5,8,6); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.28); fill.position.set(-6,2,-3); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffe9df, 0.55); rim.position.set(-3,5,-8); scene.add(rim);
+
+  /* ---------- cube construction ---------- */
+  const cubeGroup = new THREE.Group();
+  scene.add(cubeGroup);
+  const pivot = new THREE.Group();
+  cubeGroup.add(pivot);
+
+  let cubies = [];
+  let stickerMats = [];
+  let currentRamp = DATA.shadesEnhanced;
+
+  const BODY = 0.965;
+  const bodyGeo = new THREE.BoxGeometry(BODY, BODY, BODY);
+  const bodyMat = new THREE.MeshStandardMaterial({ color:0x090909, roughness:0.62, metalness:0.0 });
+
+  function roundedSquare(size, r){
+    const w = size, h = size, x = -w/2, y = -h/2;
+    const s = new THREE.Shape();
+    s.moveTo(x+r, y);
+    s.lineTo(x+w-r, y);      s.quadraticCurveTo(x+w, y, x+w, y+r);
+    s.lineTo(x+w, y+h-r);    s.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    s.lineTo(x+r, y+h);      s.quadraticCurveTo(x, y+h, x, y+h-r);
+    s.lineTo(x, y+r);        s.quadraticCurveTo(x, y, x+r, y);
+    return s;
+  }
+  const stickerGeo = new THREE.ExtrudeGeometry(
+    roundedSquare(0.82, 0.135),
+    { depth:0.05, bevelEnabled:true, bevelThickness:0.018, bevelSize:0.02, bevelSegments:2, curveSegments:6 }
+  );
+  stickerGeo.translate(0, 0, -0.025); // center the extrusion in Z
+
+  const _zAxis = new THREE.Vector3(0,0,1);
+  const _tmpN = new THREE.Vector3();
+
+  function buildCube(){
+    // dispose old sticker materials
+    for (const m of stickerMats) m.dispose();
+    stickerMats = [];
+    // clear cubies (keep pivot)
+    for (const c of cubies){ cubeGroup.remove(c); }
+    cubies = [];
+
+    for (let x=-1;x<=1;x++){
+      for (let y=-1;y<=1;y++){
+        for (let z=-1;z<=1;z++){
+          if (x===0 && y===0 && z===0) continue; // core never seen
+          const cubie = new THREE.Group();
+          cubie.position.set(x,y,z);
+          const body = new THREE.Mesh(bodyGeo, bodyMat);
+          cubie.add(body);
+
+          const coords = [x,y,z];
+          for (let ax=0; ax<3; ax++){
+            const c = coords[ax];
+            if (c===0) continue;
+            const n = [0,0,0]; n[ax] = c;
+            const face = norm2face(n);
+            const shadeIdx = DATA.faceShades[face] - 1; // solved-state color, rides with the sticker
+            const mat = new THREE.MeshPhysicalMaterial({
+              color: new THREE.Color(currentRamp[shadeIdx]),
+              roughness: 0.34, metalness: 0.0,
+              clearcoat: 1.0, clearcoatRoughness: 0.11,
+              envMapIntensity: 0.85, reflectivity: 0.45
+            });
+            mat.userData.shadeIdx = shadeIdx;
+            stickerMats.push(mat);
+
+            const tile = new THREE.Mesh(stickerGeo, mat);
+            _tmpN.set(n[0], n[1], n[2]);
+            tile.quaternion.setFromUnitVectors(_zAxis, _tmpN);
+            tile.position.set(n[0]*0.5, n[1]*0.5, n[2]*0.5);
+            cubie.add(tile);
+          }
+          cubeGroup.add(cubie);
+          cubies.push(cubie);
+        }
+      }
+    }
+  }
+
+  function recolor(){
+    for (const m of stickerMats) m.color.set(currentRamp[m.userData.shadeIdx]);
+  }
+
+  // snap a cubie back onto the integer lattice + axis-aligned orientation (kills float drift)
+  const _m4 = new THREE.Matrix4();
+  const _snap = new THREE.Matrix4();
+  function snapAxisCol(x,y,z){
+    const ax=Math.abs(x), ay=Math.abs(y), az=Math.abs(z);
+    if (ax>=ay && ax>=az) return [Math.sign(x)||1,0,0];
+    if (ay>=az) return [0,Math.sign(y)||1,0];
+    return [0,0,Math.sign(z)||1];
+  }
+  function snapCubie(c){
+    c.position.set(Math.round(c.position.x), Math.round(c.position.y), Math.round(c.position.z));
+    _m4.makeRotationFromQuaternion(c.quaternion);
+    const e = _m4.elements;
+    const c0 = snapAxisCol(e[0],e[1],e[2]);
+    const c1 = snapAxisCol(e[4],e[5],e[6]);
+    const c2 = snapAxisCol(e[8],e[9],e[10]);
+    _snap.set(
+      c0[0], c1[0], c2[0], 0,
+      c0[1], c1[1], c2[1], 0,
+      c0[2], c1[2], c2[2], 0,
+      0,0,0,1
+    );
+    c.quaternion.setFromRotationMatrix(_snap);
+  }
+
+  function selectLayer(ax, sgn){
+    const key = AXIS_KEY[ax];
+    const out = [];
+    for (const c of cubies){ if (Math.round(c.position[key])===sgn) out.push(c); }
+    return out;
+  }
+
+  const _axisVec = [new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)];
+
+  function rotateInstant(tok){
+    const { ax, sgn, k } = moveGeom(tok);
+    const angle = moveAngle(k);
+    pivot.quaternion.identity(); pivot.position.set(0,0,0); pivot.updateMatrixWorld(true);
+    const layer = selectLayer(ax, sgn);
+    for (const c of layer) pivot.attach(c);
+    pivot.quaternion.setFromAxisAngle(_axisVec[ax], angle);
+    pivot.updateMatrixWorld(true);
+    for (const c of layer){ cubeGroup.attach(c); snapCubie(c); }
+    pivot.quaternion.identity(); pivot.updateMatrixWorld(true);
+  }
+
+  /* ============================================================= *
+   *  MOVE ANIMATION MANAGER
+   * ============================================================= */
+  let active = null; // { ax, angle, layer, dur, t0, onDone }
+  const BASE_DUR = 460;
+  let durScale = 1;
+
+  function easeInOut(p){ return p<0.5 ? 4*p*p*p : 1 - Math.pow(-2*p+2,3)/2; }
+
+  function startAnimated(tok, onDone){
+    const { ax, sgn, k } = moveGeom(tok);
+    const angle = moveAngle(k);
+    pivot.quaternion.identity(); pivot.position.set(0,0,0); pivot.updateMatrixWorld(true);
+    const layer = selectLayer(ax, sgn);
+    for (const c of layer) pivot.attach(c);
+    const dur = reduceMotion ? 0 : BASE_DUR * durScale;
+    active = { ax, angle, layer, dur, t0: performance.now(), onDone };
+    if (dur === 0) finishActive();
+  }
+  function finishActive(){
+    const a = active;
+    pivot.quaternion.setFromAxisAngle(_axisVec[a.ax], a.angle);
+    pivot.updateMatrixWorld(true);
+    for (const c of a.layer){ cubeGroup.attach(c); snapCubie(c); }
+    pivot.quaternion.identity(); pivot.updateMatrixWorld(true);
+    active = null;
+    if (a.onDone) a.onDone();
+  }
+
+  /* ============================================================= *
+   *  PLAYBACK STATE
+   * ============================================================= */
+  let solveIdx = 0;
+  let cur = null;      // { scramble, flat:[{token,phase}], ranges:[{name,start,end}], total }
+  let playhead = 0;
+  let playing = false;
+
+  function loadSolve(i){
+    const n = DATA.solves.length;
+    solveIdx = ((i % n) + n) % n;
+    const s = DATA.solves[solveIdx];
+    const flat = [], ranges = [];
+    s.phases.forEach((ph, pi) => {
+      const start = flat.length;
+      ph.moves.forEach(m => flat.push({ token:m, phase:pi }));
+      ranges.push({ name:ph.name, start, end:flat.length });
+    });
+    cur = { scramble:s.scramble, flat, ranges, total:flat.length };
+    resetToStart();
+  }
+
+  function resetToStart(){
+    playing = false;
+    buildCube();
+    for (const tok of cur.scramble) rotateInstant(tok);
+    playhead = 0;
+    updateUI();
+  }
+
+  function step(){
+    if (playhead >= cur.total){ playing = false; updateUI(); return; }
+    const tok = cur.flat[playhead].token;
+    startAnimated(tok, () => {
+      playhead++;
+      updateUI();
+      if (playing) step();
+    });
+  }
+
+  function playPause(){
+    if (active) return;
+    if (!playing && playhead >= cur.total) resetToStart();
+    playing = !playing;
+    updateUI();
+    if (playing) step();
+  }
+  function stepForward(){
+    if (active || playhead >= cur.total) return;
+    playing = false;
+    const tok = cur.flat[playhead].token;
+    startAnimated(tok, () => { playhead++; updateUI(); });
+    updateUI();
+  }
+  function stepBack(){
+    if (active || playhead <= 0) return;
+    playing = false;
+    const tok = cur.flat[playhead-1].token;
+    startAnimated(invToken(tok), () => { playhead--; updateUI(); });
+    updateUI();
+  }
+
+  /* ============================================================= *
+   *  UI  (phase tracker · ticker · narration · counter · legend)
+   * ============================================================= */
+  const el = {
+    phases: document.getElementById("phases"),
+    ticker: document.getElementById("ticker"),
+    tickerLab: document.getElementById("tickerLab"),
+    phaseName: document.getElementById("phaseName"),
+    phaseCopy: document.getElementById("phaseCopy"),
+    hMove: document.getElementById("hMove"),
+    hTotal: document.getElementById("hTotal"),
+    hSolve: document.getElementById("hSolve"),
+    hSolveN: document.getElementById("hSolveN"),
+    ramp: document.getElementById("ramp"),
+    playIcon: document.getElementById("playIcon"),
+    playBtn: document.getElementById("playBtn"),
+    backBtn: document.getElementById("backBtn"),
+    fwdBtn: document.getElementById("fwdBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    solvedBadge: document.getElementById("solvedBadge")
+  };
+  const PHASE_ORDER = ["cross","corners","middle","last"];
+
+  function activePhaseIndex(){
+    for (let i=0;i<cur.ranges.length;i++){
+      const r = cur.ranges[i];
+      if (playhead >= r.start && playhead < r.end) return i;
+    }
+    return playhead >= cur.total ? -1 : 0; // -1 = solved
+  }
+
+  function buildPhaseTracker(){
+    el.phases.innerHTML = "";
+    cur.ranges.forEach((r, i) => {
+      const d = document.createElement("div");
+      d.className = "phase"; d.dataset.i = i;
+      d.innerHTML =
+        '<span class="idx mono">0'+(i+1)+'</span>' +
+        '<span class="nm">'+PHASE_TITLES[r.name]+'</span>' +
+        '<span class="tick"></span>';
+      el.phases.appendChild(d);
+    });
+  }
+
+  function buildTicker(){
+    el.ticker.innerHTML = "";
+    const ap = activePhaseIndex();
+    if (ap < 0){
+      const d = document.createElement("div");
+      d.className = "ticker-empty";
+      d.textContent = "Solve complete.";
+      el.ticker.appendChild(d);
+      el.tickerLab.textContent = "Move sequence";
+      return;
+    }
+    const r = cur.ranges[ap];
+    el.tickerLab.textContent = PHASE_TITLES[r.name] + " · " + (r.end - r.start) + " moves";
+    const localCur = playhead - r.start;
+    for (let j=r.start; j<r.end; j++){
+      const m = document.createElement("span");
+      const li = j - r.start;
+      m.className = "mv" + (li < localCur ? " done" : (li === localCur ? " cur" : ""));
+      m.textContent = cur.flat[j].token;
+      m.dataset.li = li;
+      el.ticker.appendChild(m);
+    }
+    // keep the current move in view
+    const curEl = el.ticker.querySelector(".mv.cur");
+    if (curEl) curEl.scrollIntoView({ inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
+  function updateUI(){
+    const ap = activePhaseIndex();
+
+    // phase tracker states
+    Array.from(el.phases.children).forEach((node, i) => {
+      const r = cur.ranges[i];
+      node.classList.remove("active","done");
+      const tick = node.querySelector(".tick");
+      if (playhead >= r.end){ node.classList.add("done"); tick.textContent = "✓"; }
+      else if (i === ap){ node.classList.add("active"); tick.textContent = ""; }
+      else { tick.textContent = ""; }
+    });
+
+    // narration
+    const key = ap < 0 ? "done" : cur.ranges[ap].name;
+    const narr = playhead === 0 && ap === 0 ? NARR.start : NARR[key];
+    el.phaseName.textContent = narr.name;
+    el.phaseCopy.textContent = narr.copy;
+
+    // counter
+    el.hMove.textContent = playhead;
+    el.hTotal.textContent = cur.total;
+    el.hSolve.textContent = solveIdx + 1;
+
+    // ticker
+    buildTicker();
+
+    // transport
+    setPlayIcon(playing);
+    el.backBtn.disabled = playhead <= 0;
+    el.fwdBtn.disabled = playhead >= cur.total;
+
+    // solved badge
+    el.solvedBadge.classList.toggle("show", playhead >= cur.total);
+  }
+
+  function setPlayIcon(isPlaying){
+    el.playIcon.innerHTML = isPlaying
+      ? '<path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/>'  // pause
+      : '<path d="M8 5v14l11-7z"/>';                       // play
+  }
+
+  function buildRamp(){
+    el.ramp.innerHTML = "";
+    const faceForShade = {}; // shade number -> face letter
+    for (const f in DATA.faceShades) faceForShade[DATA.faceShades[f]] = f;
+    for (let s=1; s<=6; s++){
+      const sw = document.createElement("div"); sw.className = "swatch";
+      const chip = document.createElement("div"); chip.className = "chip";
+      chip.style.background = currentRamp[s-1];
+      const fl = document.createElement("div"); fl.className = "fl mono";
+      fl.textContent = faceForShade[s];
+      sw.appendChild(chip); sw.appendChild(fl);
+      el.ramp.appendChild(sw);
+    }
+  }
+
+  /* ============================================================= *
+   *  CAMERA ORBIT  (custom drag + wheel/pinch — r128 has no OrbitControls)
+   * ============================================================= */
+  let az = 0.62, elev = 0.46, radius = 6.6;
+  const RADIUS_MIN = 4.6, RADIUS_MAX = 11, ELEV_MIN = -1.35, ELEV_MAX = 1.35;
+
+  function applyCamera(){
+    const ce = Math.cos(elev), se = Math.sin(elev);
+    camera.position.set(radius*ce*Math.sin(az), radius*se, radius*ce*Math.cos(az));
+    camera.lookAt(0,0,0);
+  }
+
+  const pointers = new Map();
+  let lastX=0, lastY=0, pinchDist=0;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (pointers.size === 1){ lastX = e.clientX; lastY = e.clientY; }
+    else if (pointers.size === 2){ pinchDist = twoDist(); }
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (pointers.size === 1){
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      az -= dx * 0.0072;
+      elev += dy * 0.0072;
+      elev = Math.max(ELEV_MIN, Math.min(ELEV_MAX, elev));
+      applyCamera();
+    } else if (pointers.size === 2){
+      const d = twoDist();
+      if (pinchDist > 0){
+        radius *= pinchDist / d;
+        radius = Math.max(RADIUS_MIN, Math.min(RADIUS_MAX, radius));
+        applyCamera();
+      }
+      pinchDist = d;
+    }
+  });
+  function endPointer(e){
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchDist = 0;
+    if (pointers.size === 1){ const p = pointers.values().next().value; lastX = p.x; lastY = p.y; }
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("lostpointercapture", endPointer);
+  function twoDist(){
+    const it = pointers.values(); const a = it.next().value, b = it.next().value;
+    return Math.hypot(a.x-b.x, a.y-b.y);
+  }
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    radius *= 1 + Math.sign(e.deltaY) * 0.08;
+    radius = Math.max(RADIUS_MIN, Math.min(RADIUS_MAX, radius));
+    applyCamera();
+  }, { passive:false });
+
+  /* ============================================================= *
+   *  RESIZE + RENDER LOOP
+   * ============================================================= */
+  function resize(){
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1,h);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  function tick(){
+    if (active){
+      const p = active.dur > 0 ? Math.min(1, (performance.now() - active.t0) / active.dur) : 1;
+      pivot.quaternion.setFromAxisAngle(_axisVec[active.ax], active.angle * easeInOut(p));
+      if (p >= 1) finishActive();
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+
+  /* ============================================================= *
+   *  CONTROL WIRING
+   * ============================================================= */
+  el.playBtn.addEventListener("click", playPause);
+  el.fwdBtn.addEventListener("click", stepForward);
+  el.backBtn.addEventListener("click", stepBack);
+  el.resetBtn.addEventListener("click", () => { if (!active) resetToStart(); });
+  document.getElementById("newBtn").addEventListener("click", () => { if (!active) loadSolve(solveIdx + 1); });
+
+  document.getElementById("speed").addEventListener("input", (e) => {
+    const t = parseFloat(e.target.value);          // 0 = slow, 1 = fast
+    durScale = (1.9 - t * 1.72) ;                  // ~1.9x (slow) .. ~0.18x (fast)
+  });
+  durScale = 1.9 - 0.5 * 1.72;
+
+  const contrastBtn = document.getElementById("contrastBtn");
+  let enhanced = true;
+  contrastBtn.addEventListener("click", () => {
+    enhanced = !enhanced;
+    currentRamp = enhanced ? DATA.shadesEnhanced : DATA.shadesTrue;
+    contrastBtn.setAttribute("aria-pressed", (!enhanced).toString());
+    contrastBtn.textContent = enhanced ? "Enhanced contrast" : "True shades";
+    recolor();
+    buildRamp();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space"){ e.preventDefault(); playPause(); }
+    else if (e.code === "ArrowRight"){ e.preventDefault(); stepForward(); }
+    else if (e.code === "ArrowLeft"){ e.preventDefault(); stepBack(); }
+    else if (e.key === "r" || e.key === "R"){ if (!active) resetToStart(); }
+    else if (e.key === "n" || e.key === "N"){ if (!active) loadSolve(solveIdx + 1); }
+  });
+
+  /* ============================================================= *
+   *  BOOT
+   * ============================================================= */
+  el.hSolveN.textContent = DATA.solves.length;
+  buildRamp();
+  loadSolve(0);
+  buildPhaseTracker();
+  updateUI();
+  resize();
+  applyCamera();
+  tick();
+
+  requestAnimationFrame(() => boot.classList.add("hide"));
+  setTimeout(() => boot.remove(), 700);
+})();
+</script>
+</body>
+</html>
