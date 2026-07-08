@@ -1,0 +1,9 @@
+# Precomputed BFS tables — rebuildable from the solver source (see solver/HANDOFF.md).
+# ~30s to regenerate; kept out of git to avoid committing ~6MB of binaries.
+solver/*.pkl
+*.npy
+
+# Python
+__pycache__/
+*.pyc
+.venv/
